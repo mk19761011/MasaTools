@@ -119,6 +119,11 @@
     .pager button:disabled:not(.current){color:#a1a7ad;background:#fafafa;box-shadow:none;cursor:default}
     .pager .gap{min-width:24px;text-align:center;color:var(--muted)}
     .pager-info{flex-basis:100%;text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+    .alert{margin:0 0 26px;padding:14px 20px;border-radius:14px;font-size:15px;color:#92400e;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35)}
+    .alert[hidden]{display:none}
+    .alert a{font-weight:700;text-decoration:underline}
+    .passkey-add{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 26px 22px;border-top:1px solid var(--line)}
+    .passkey-add input{flex:1 1 200px;min-width:0;max-width:320px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;color:var(--text)}
     @media(max-width:860px){h1{font-size:26px}main{padding-top:32px}.row{align-items:flex-start;flex-direction:column}.selbar{position:static;padding:10px 18px}.pager{gap:3px;padding:18px 8px 14px}.pager button{min-width:34px;padding:0 6px}.pager .gap{min-width:16px}.pager-word{display:none}}
   </style>
 </head>
@@ -133,7 +138,9 @@
   <main>
     <span class="badge">非公開エリア</span>
     <h1>管理者ページ</h1>
-    <p class="lead">パスワードを知っている人だけが閲覧できるエリアです。ファイル本体は GitHub ではなく Cloudflare R2 に保管されているため、リポジトリからは取得できません。検索エンジンにも登録されません。</p>
+    <p class="lead">登録したパスキーを持つ人だけが閲覧できるエリアです。ファイル本体は GitHub ではなく Cloudflare R2 に保管されているため、リポジトリからは取得できません。検索エンジンにも登録されません。</p>
+
+    <p class="alert" id="passkey-alert" hidden>パスキーが未登録のため、パスワードでログインできる状態です。<a href="#passkeys">パスキーを登録</a>すると、パスワードではログインできなくなります。</p>
 
     <div class="quicklinks">
       <a class="button secondary" href="https://masatools.pages.dev/hit-song/hit-song-dashboard/" target="_blank" rel="noopener">
@@ -185,6 +192,21 @@
         <p class="state">読み込み中…</p>
       </div>
       <div id="pager"></div>
+    </section>
+
+    <section class="panel" id="passkeys">
+      <div class="panel-head">
+        <h2>パスキー</h2>
+      </div>
+      <div id="passkey-list">
+        <p class="state">読み込み中…</p>
+      </div>
+      <form class="passkey-add" id="passkey-add">
+        <input type="text" id="passkey-name" maxlength="40" aria-label="パスキーの名前" placeholder="名前（例：自宅PC、スマホ）" />
+        <button type="submit" class="button">パスキーを追加</button>
+        <span class="save-status" id="passkey-status" aria-live="polite"></span>
+      </form>
+      <p class="note">2 台以上（PC とスマホなど）の登録をおすすめします。すべて使えなくなった場合は、Cloudflare の管理画面で R2 の <code>.admin/passkeys.json</code> を削除すると、パスワードでの初回登録に戻ります。</p>
     </section>
   </main>
 
@@ -1170,6 +1192,132 @@
       });
 
       loadAll();
+    })();
+  </script>
+
+  <script>
+    // パスキーの登録と削除（/admin/passkeys）
+    (function () {
+      var box = document.getElementById('passkey-list');
+      var form = document.getElementById('passkey-add');
+      var nameInput = document.getElementById('passkey-name');
+      var addButton = form.querySelector('button');
+      var status = document.getElementById('passkey-status');
+      var alertBox = document.getElementById('passkey-alert');
+
+      function decode(value) {
+        var binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from(binary, function (c) { return c.charCodeAt(0); });
+      }
+
+      function encode(buffer) {
+        var binary = String.fromCharCode.apply(null, new Uint8Array(buffer));
+        return btoa(binary).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function call(method, query, body) {
+        var init = { method: method, headers: { 'X-MT-Admin': '1' } };
+        if (body) {
+          init.headers['Content-Type'] = 'application/json';
+          init.body = JSON.stringify(body);
+        }
+        return fetch('/admin/passkeys' + query, init).then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) {
+            if (res.status === 401) throw new Error('ログインの有効期限が切れました。ページを再読み込みしてください。');
+            if (!res.ok || !data) throw new Error((data && data.message) || 'サーバーエラー（' + res.status + '）');
+            return data;
+          });
+        });
+      }
+
+      function show(data) {
+        var items = data.passkeys;
+        alertBox.hidden = items.length > 0;
+        box.innerHTML = items.length ? items.map(function (item) {
+          return '<div class="row"><div class="meta"><div class="name">' + escapeHtml(item.name) + '</div>' +
+            '<div class="sub">登録日 ' + escapeHtml(new Date(item.createdAt).toLocaleDateString('ja-JP')) + '</div></div>' +
+            // 最後の 1 個は削除できない
+            (items.length > 1 ? '<button type="button" class="button danger small" data-id="' + escapeHtml(item.id) + '" data-name="' + escapeHtml(item.name) + '">削除</button>' : '') +
+          '</div>';
+        }).join('') : '<p class="state">まだ登録されていません。</p>';
+      }
+
+      function load() {
+        return call('GET', '').then(show).catch(function (err) {
+          box.innerHTML = '<p class="state error">' + escapeHtml('パスキーの一覧を取得できませんでした。' + err.message) + '</p>';
+        });
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!window.PublicKeyCredential) {
+          window.alert('このブラウザはパスキーに対応していません。');
+          return;
+        }
+        addButton.disabled = true;
+        status.textContent = '';
+
+        call('POST', '', { action: 'options' })
+          .then(function (options) {
+            return navigator.credentials.create({
+              publicKey: {
+                rp: { id: options.rpId, name: 'MasaTools 管理者ページ' },
+                user: { id: new TextEncoder().encode('masatools-admin'), name: 'MasaTools 管理者', displayName: 'MasaTools 管理者' },
+                challenge: decode(options.challenge),
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                excludeCredentials: options.exclude.map(function (id) { return { type: 'public-key', id: decode(id) }; }),
+                authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+                attestation: 'none'
+              }
+            });
+          })
+          .then(function (credential) {
+            var response = credential.response;
+            return call('POST', '', {
+              action: 'register',
+              name: nameInput.value.trim(),
+              id: credential.id,
+              clientDataJSON: encode(response.clientDataJSON),
+              authenticatorData: encode(response.getAuthenticatorData()),
+              publicKey: encode(response.getPublicKey()),
+              alg: response.getPublicKeyAlgorithm()
+            });
+          })
+          .then(function (data) {
+            nameInput.value = '';
+            status.textContent = '登録しました';
+            show(data);
+          })
+          .catch(function (err) {
+            window.alert(
+              err.name === 'InvalidStateError' ? 'この端末のパスキーは登録済みです。' :
+              err.name === 'NotAllowedError' ? '登録を中止しました。' :
+              '登録できませんでした。\n' + err.message);
+          })
+          .then(function () { addButton.disabled = false; });
+      });
+
+      box.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-id]');
+        if (!button) return;
+        if (!window.confirm('パスキー「' + button.getAttribute('data-name') + '」を削除します。\nこのパスキーではログインできなくなります。よろしいですか？')) return;
+        button.disabled = true;
+        status.textContent = '';
+        call('DELETE', '?id=' + encodeURIComponent(button.getAttribute('data-id')))
+          .then(show)
+          .catch(function (err) {
+            button.disabled = false;
+            window.alert('削除できませんでした。\n' + err.message);
+          });
+      });
+
+      load();
     })();
   </script>
 </body>
