@@ -1108,7 +1108,7 @@ tbody tr {
         font-size: 0.8rem;
     }
 
-    /* Two charts side by side, search & filter below */
+    /* Search & filter first so it is on the opening screen, then the two charts side by side */
     .dashboard-grid {
         --dash-h: 160px;
         gap: 8px;
@@ -1125,6 +1125,7 @@ tbody tr {
 
     /* Search panel */
     .search-panel {
+        order: -1;
         padding: 8px 10px;
         gap: 6px;
     }
@@ -2452,7 +2453,7 @@ body.ambience-on .modal-content {
 
     <!-- Load Data -->
     <script>
-const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "04", "tag": "v1.0.0-b04", "commit": "0eff933", "builtAt": "2026-12-03T11:38:45Z"});
+const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "05", "tag": "v1.0.0-b05", "commit": "d232725", "builtAt": "2026-12-03T11:47:30Z"});
     </script>
     <script>
 const initialData = [
