@@ -41,8 +41,6 @@ body {
 /* Utils */
 .glass-panel {
     background: var(--bg-panel);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 20px;
@@ -58,10 +56,10 @@ body {
 .app-container {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 12px 20px 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
 }
 
 /* Header */
@@ -69,7 +67,7 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 20px 30px;
+    padding: 14px 24px;
     gap: 20px;
 }
 
@@ -177,21 +175,28 @@ header {
 
 /* Dashboard Grid */
 .dashboard-grid {
+    --dash-h: 184px;
     display: grid;
-    grid-template-columns: 1fr 1fr 1.5fr;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 12px;
     align-items: stretch;
+}
+
+.chart-panel,
+.search-panel {
+    height: var(--dash-h);
+    min-height: 0;
+    padding: 12px 14px;
 }
 
 .chart-panel {
     display: flex;
     flex-direction: column;
-    min-height: 320px;
 }
 
 .chart-panel h3 {
-    margin-bottom: 15px;
-    font-size: 1rem;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
     color: var(--text-muted);
 }
 
@@ -204,12 +209,12 @@ header {
 
 .panel-title-row h3 {
     margin-bottom: 0;
-    font-size: 1rem;
+    font-size: 0.85rem;
 }
 
 .small-action {
-    min-height: 32px;
-    padding: 6px 10px;
+    min-height: 28px;
+    padding: 4px 10px;
     font-size: 0.82rem;
 }
 
@@ -333,15 +338,19 @@ header {
 .search-panel {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 8px;
     justify-content: flex-start;
-    min-height: 320px;
 }
 
 .filter-groups {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.filter-groups select {
+    padding: 7px 8px;
+    font-size: 0.85rem;
 }
 
 .search-box {
@@ -352,11 +361,10 @@ header {
     width: 100%;
     background: rgba(0, 0, 0, 0.3);
     border: 1px solid var(--border);
-    padding: 15px 20px;
-    padding-right: 50px;
-    border-radius: 12px;
+    padding: 8px 40px 8px 12px;
+    border-radius: 10px;
     color: white;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     outline: none;
     transition: 0.3s;
 }
@@ -368,7 +376,7 @@ header {
 
 .search-icon {
     position: absolute;
-    right: 20px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
     opacity: 0.6;
@@ -1024,12 +1032,12 @@ tbody tr {
 /* Responsive */
 @media (max-width: 900px) {
     .dashboard-grid {
-        grid-template-columns: 1fr;
-        height: auto;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    .chart-panel {
-        height: 250px;
+    .search-panel {
+        grid-column: 1 / -1;
+        height: auto;
     }
 }
 
@@ -1085,32 +1093,30 @@ tbody tr {
         font-size: 0.8rem;
     }
 
-    /* Dashboard grid to single column */
+    /* Two charts side by side, search & filter below */
     .dashboard-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-        height: auto;
+        --dash-h: 160px;
+        gap: 8px;
     }
 
     .chart-panel {
-        height: 180px;
+        padding: 8px 10px;
     }
 
     .chart-panel h3 {
-        font-size: 0.9rem;
-        margin-bottom: 10px;
+        font-size: 0.8rem;
+        margin-bottom: 4px;
     }
 
     /* Search panel */
-    .search-box input {
-        font-size: 0.9rem;
-        padding: 10px;
+    .search-panel {
+        padding: 8px 10px;
+        gap: 6px;
     }
 
-    .filter-groups {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+    .search-box input {
+        font-size: 0.9rem;
+        padding: 8px 36px 8px 10px;
     }
 
     select {
@@ -2431,7 +2437,7 @@ body.ambience-on .modal-content {
 
     <!-- Load Data -->
     <script>
-const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "01", "tag": "v1.0.0-b01", "commit": "e0d229a", "builtAt": "2026-09-16T22:33:12Z"});
+const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "03", "tag": "v1.0.0-b03", "commit": "5fca762", "builtAt": "2026-12-03T11:19:23Z"});
     </script>
     <script>
 const initialData = [
@@ -7351,9 +7357,18 @@ function setupControls() {
 }
 
 function setupSearchSort() {
+    // Typing re-renders the whole list, so wait for a short pause instead of every keystroke.
+    let searchTimer = null;
+    const refreshSoon = () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(refreshView, 150);
+    };
+
     ['searchInput', 'sortSelect', 'filterRec', 'filterRating', 'filterTrend'].forEach(id => {
         const element = document.getElementById(id);
-        element?.addEventListener(element.tagName === 'INPUT' ? 'input' : 'change', refreshView);
+        if (!element) return;
+        if (element.tagName === 'INPUT') element.addEventListener('input', refreshSoon);
+        else element.addEventListener('change', refreshView);
     });
 }
 
@@ -7486,6 +7501,12 @@ function renderTable(data) {
         const ytId = getYouTubeID(item[FIELD.url]);
         if (ytId) {
             const img = document.createElement('img');
+            // 515 thumbnails would all start downloading at once; load only the ones in view.
+            // loading must be set before src, or the browser has already started the fetch.
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.width = 60;
+            img.height = 45;
             img.src = `https://img.youtube.com/vi/${ytId}/mqdefault.jpg`;
             img.className = 'song-thumbnail';
             img.alt = '';
@@ -7554,18 +7575,25 @@ function renderTable(data) {
     }
 }
 
+// Two of these per song: cloning one prepared <select> is much cheaper than
+// building five <option> elements by hand 1,000+ times on every refresh.
+let rankSelectTemplate = null;
+
 function createRankSelect(item, fieldName) {
-    const select = document.createElement('select');
+    if (!rankSelectTemplate) {
+        rankSelectTemplate = document.createElement('select');
+        RANK_OPTIONS.forEach(optionValue => {
+            const option = document.createElement('option');
+            option.value = optionValue;
+            option.textContent = optionValue || '-';
+            rankSelectTemplate.appendChild(option);
+        });
+    }
+
+    const select = rankSelectTemplate.cloneNode(true);
     select.className = `cell-select ${getRatingClass(item[fieldName])}`;
     select.title = 'クリックして変更';
-
-    RANK_OPTIONS.forEach(optionValue => {
-        const option = document.createElement('option');
-        option.value = optionValue;
-        option.textContent = optionValue || '-';
-        option.selected = item[fieldName] === optionValue;
-        select.appendChild(option);
-    });
+    select.value = item[fieldName];
 
     select.addEventListener('change', () => {
         item[fieldName] = select.value;
@@ -7604,11 +7632,19 @@ function renderCharts() {
     if (typeof Chart === 'undefined') return;
 
     const ratingCounts = countByRank(FIELD.rating);
-    createChart('ratingChart', 'bar', Object.keys(ratingCounts), Object.values(ratingCounts), 'Evaluation Distribution', ['#38bdf8', '#e2e8f0', '#fbbf24', '#f87171', '#64748b']);
-
     const trendCounts = countByRank(FIELD.trend);
+
+    // Searching and filtering never change these counts, and redrawing both charts
+    // costs about as much as the list itself, so skip it when nothing changed.
+    const signature = JSON.stringify([ratingCounts, trendCounts]);
+    if (signature === lastChartSignature && chartInstances.ratingChart && chartInstances.trendChart) return;
+    lastChartSignature = signature;
+
+    createChart('ratingChart', 'bar', Object.keys(ratingCounts), Object.values(ratingCounts), 'Evaluation Distribution', ['#38bdf8', '#e2e8f0', '#fbbf24', '#f87171', '#64748b']);
     createChart('trendChart', 'doughnut', Object.keys(trendCounts), Object.values(trendCounts), 'Trend Level', ['#fbbf24', '#38bdf8', '#c084fc', '#f87171', '#64748b']);
 }
+
+let lastChartSignature = '';
 
 function countByRank(fieldName) {
     const counts = { S: 0, A: 0, B: 0, C: 0, 未設定: 0 };
@@ -7622,13 +7658,20 @@ function countByRank(fieldName) {
 function createChart(canvasId, type, labels, data, label, colors) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
 
-    if (chartInstances[canvasId]) {
-        chartInstances[canvasId].destroy();
+    // The charts count every song, not the filtered list, so they only need new numbers.
+    // Updating in place keeps typing in the search box from rebuilding them each time.
+    const existing = chartInstances[canvasId];
+    if (existing) {
+        existing.data.labels = labels;
+        existing.data.datasets[0].data = data;
+        existing.data.datasets[0].backgroundColor = colors;
+        existing.update('none');
+        return;
     }
 
-    chartInstances[canvasId] = new Chart(ctx, {
+    const compactLegend = { color: '#94a3b8', boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 11 } };
+    chartInstances[canvasId] = new Chart(canvas.getContext('2d'), {
         type,
         data: {
             labels,
@@ -7643,21 +7686,23 @@ function createChart(canvasId, type, labels, data, label, colors) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: false,
+            layout: { padding: 0 },
             plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: { color: '#94a3b8' }
-                }
+                // One bar series: a legend would only repeat the panel title.
+                legend: type === 'bar'
+                    ? { display: false }
+                    : { position: 'right', labels: compactLegend }
             },
             scales: type === 'bar' ? {
                 y: {
                     beginAtZero: true,
                     grid: { color: 'rgba(255,255,255,0.05)' },
-                    ticks: { color: '#94a3b8' }
+                    ticks: { color: '#94a3b8', font: { size: 11 }, maxTicksLimit: 5 }
                 },
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#94a3b8' }
+                    ticks: { color: '#94a3b8', font: { size: 11 } }
                 }
             } : {}
         }
