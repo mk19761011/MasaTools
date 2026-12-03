@@ -1106,6 +1106,53 @@ tbody tr {
         font-size: 0.8rem;
     }
 
+    /* Phone: line the buttons up in two even columns */
+    .logo-area {
+        text-align: center;
+    }
+
+    .header-actions,
+    .sync-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .header-actions .action-btn,
+    .sync-buttons .action-btn {
+        min-width: 0;
+        min-height: 40px;
+    }
+
+    .header-actions .primary-action,
+    .header-actions .danger-action,
+    .sync-buttons #syncPullBtn {
+        grid-column: 1 / -1;
+    }
+
+    .sync-buttons .action-btn[hidden] {
+        display: none;
+    }
+
+    .header-actions .save-indicator {
+        grid-column: 1 / -1;
+        margin: 0;
+        text-align: center;
+    }
+
+    /* The empty indicator must not take a cell and push the add button aside */
+    .header-actions .save-indicator:empty {
+        display: none;
+    }
+
+    .panel-title-row .action-btn {
+        flex: 0 0 auto;
+        min-width: 0;
+        min-height: 32px;
+        padding: 4px 14px;
+    }
+
     /* Search & filter first so it is on the opening screen, then the two charts side by side */
     .dashboard-grid {
         --dash-h: 160px;
@@ -2449,7 +2496,7 @@ body.ambience-on .modal-content {
 
     <!-- Load Data -->
     <script>
-const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "05", "tag": "v1.0.0-b05", "commit": "d232725", "builtAt": "2026-12-03T11:47:30Z"});
+const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "06", "tag": "v1.0.0-b06", "commit": "60c02ab", "builtAt": "2026-12-03T11:56:50Z"});
     </script>
     <script>
 const initialData = [
