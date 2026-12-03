@@ -336,8 +336,16 @@ header {
 .search-panel {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     justify-content: flex-start;
+}
+
+/* The panel height is fixed on wide screens: a lower button leaves room under the selects. */
+@media (min-width: 901px) {
+    .search-panel .small-action {
+        min-height: 28px;
+        padding: 4px 10px;
+    }
 }
 
 .filter-groups {
@@ -357,9 +365,11 @@ header {
 
 .search-box input {
     width: 100%;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border);
-    padding: 8px 40px 8px 12px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    padding: 8px 12px 8px 38px;
     border-radius: 10px;
     color: white;
     font-size: 0.95rem;
@@ -367,17 +377,22 @@ header {
     transition: 0.3s;
 }
 
+.search-box input::placeholder {
+    color: #cbd5e1;
+}
+
 .search-box input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.1);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35);
 }
 
 .search-icon {
     position: absolute;
-    right: 12px;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    opacity: 0.6;
+    display: flex;
+    color: var(--accent);
+    pointer-events: none;
 }
 
 select {
@@ -1114,7 +1129,7 @@ tbody tr {
 
     .search-box input {
         font-size: 0.9rem;
-        padding: 8px 36px 8px 10px;
+        padding: 8px 10px 8px 38px;
     }
 
     select {
@@ -2242,7 +2257,7 @@ body.ambience-on .modal-content {
                 </div>
                 <div class="search-box">
                     <input type="text" id="searchInput" placeholder="曲名、歌手名で検索...">
-                    <span class="search-icon">🔍</span>
+                    <span class="search-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></span>
                 </div>
                 <div class="filter-groups">
                     <select id="filterRec">
@@ -2433,7 +2448,7 @@ body.ambience-on .modal-content {
 
     <!-- Load Data -->
     <script>
-const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "03", "tag": "v1.0.0-b03", "commit": "5fca762", "builtAt": "2026-12-03T11:19:23Z"});
+const BUILD_INFO = Object.freeze({"version": "1.0.0", "build": "04", "tag": "v1.0.0-b04", "commit": "0eff933", "builtAt": "2026-12-03T11:38:45Z"});
     </script>
     <script>
 const initialData = [
