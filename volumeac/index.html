@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Volume Area Controller | MasaTools</title>
+<title>音量エリアコントローラー | MasaTools</title>
 <meta name="description" content="現在地に応じて着信・通知・アラーム・メディア音量を自動で切り替えるAndroidアプリ。会社や病院では音を抑え、自宅では着信や通知音が鳴る状態に戻すなど、お好みの設定が可能です。無料・広告なし。">
 <link rel="canonical" href="https://masatools.pages.dev/volumeac/">
 <meta name="theme-color" content="#1a73e8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MasaTools">
 <meta property="og:url" content="https://masatools.pages.dev/volumeac/">
-<meta property="og:title" content="Volume Area Controller｜現在地で音量を自動切替（無料Androidアプリ）">
+<meta property="og:title" content="音量エリアコントローラー｜現在地で音量を自動切替（無料Androidアプリ）">
 <meta property="og:description" content="会社・病院・図書館では音を抑え、自宅では鳴る状態に戻す。場所ごとに着信・通知・アラーム・メディア音量を自動で切り替えるAndroidアプリ。無料・広告なし・登録した場所はスマホの中だけに保存。">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -34,6 +34,8 @@
   header { border-bottom: 2px solid #1a73e8; padding-bottom: 16px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
   .app-icon { width: 68px; height: 68px; flex: 0 0 auto; border-radius: 16px; box-shadow: 0 8px 20px rgba(15,23,42,.18); }
   h1 { font-size: 1.8rem; margin: 0; }
+  h1 { word-break: keep-all; overflow-wrap: anywhere; }
+  .en-name { margin: 2px 0 0; font-size: 0.85rem; color: #666; }
   .tag { color: #1a73e8; font-weight: 700; margin-top: 4px; }
   p { margin: 12px 0; }
   h2 { font-size: 1.15rem; margin: 28px 0 8px; padding-left: 10px; border-left: 4px solid #1a73e8; }
@@ -51,20 +53,23 @@
   }
   .links a.secondary { background: transparent; color: #1a73e8; border: 1px solid #1a73e8; }
   a { color: #1a73e8; }
+  /* Google Playの入口。公開前は押せない「近日公開」、公開後はリンクになる（切り替えは下のスクリプト） */
+  .play-slot { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; background: #fff; color: #475569; border: 1px dashed #94a3b8; }
+  .play-slot__badge { padding: 2px 10px; border-radius: 999px; background: #1a73e8; color: #fff; font-size: 0.85rem; }
+  a.play-slot { background: #1a73e8; color: #fff; border: 1px solid #1a73e8; }
+  @media (max-width: 640px) { .play-slot { display: flex; width: 100%; } }
   .note { background: #f1f6fe; border: 1px solid #d2e3fc; border-radius: 8px; padding: 12px 16px; font-size: 0.92rem; }
   .shot-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 598px; margin: 20px auto; }
   .shot { margin: 0; text-align: center; }
   .shot img { width: 100%; height: auto; border-radius: 20px; border: 1px solid #d2e3fc; box-shadow: 0 12px 28px rgba(15,23,42,.12); cursor: zoom-in; }
   .shot figcaption { margin-top: 10px; font-size: 0.82rem; color: #666; }
-  /* YouTubeショート（縦長）。広い画面では2本を横に並べ、狭い画面では1本ずつ縦に並べる */
+  /* YouTubeショート（縦長）。2本を横に並べる */
   .video-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 598px; margin: 20px auto; }
   .video { margin: 0; text-align: center; }
-  .video-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; border: 1px solid #d2e3fc; background: #0f3d37; box-shadow: 0 12px 28px rgba(15,23,42,.12); }
+  .video-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; border: 1px solid #d2e3fc; background: #0f172a; box-shadow: 0 12px 28px rgba(15,23,42,.12); }
   .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .video figcaption { margin-top: 10px; font-size: 0.82rem; color: #666; }
-  @media (max-width: 520px) {
-    .video-row { grid-template-columns: minmax(0, 320px); justify-content: center; }
-  }
+  @media (max-width: 520px) { .video-row, .shot-row { gap: 10px; } }
   .lightbox { position: fixed; inset: 0; background: rgba(15,23,42,.82); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 1001; cursor: zoom-out; }
   .lightbox.is-open { display: flex; }
   .lightbox img { max-width: min(90vw, 480px); max-height: 90vh; width: auto; height: auto; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
@@ -86,61 +91,27 @@
 </style>
 <link rel="stylesheet" href="/assets/masatools-site.css">
 </head>
-<body class="mt-product-page mt-product-android">
+<body class="mt-product-page">
 <nav class="mt-sitebar" aria-label="MasaTools 共通メニュー"><div class="mt-sitebar__inner"><a class="mt-sitebar__brand" href="/volumeac/"><span class="mt-sitebar__mark" aria-hidden="true"></span>MasaTools</a><a class="mt-sitebar__back" href="#" data-mt-list-link hidden>ツール一覧へ戻る</a></div></nav>
 <div class="wrap">
   <header class="mt-simple-hero">
-    <img class="app-icon mt-simple-hero__icon" src="icon.svg" alt="Volume Area Controller アイコン" width="76" height="76">
+    <img class="app-icon mt-simple-hero__icon" src="icon.png" alt="音量エリアコントローラーのアイコン" width="76" height="76">
     <div class="mt-simple-hero__copy">
       <span class="mt-product-label">Androidアプリ・無料</span>
-      <h1>Volume Area Controller</h1>
+      <h1>音量エリア<wbr>コントローラー</h1>
+      <p class="en-name">Volume Area Controller</p>
       <p class="tag">現在地に応じて、スマホの音量を自動で切り替える</p>
     </div>
   </header>
 
-  <p class="links">
-    <a class="secondary mt-secondary-action" href="https://forms.gle/yFWhTHNNPJrsjLVu6" target="_blank" rel="noopener noreferrer">匿名アンケートに答える</a>
-  </p>
-  <p class="muted">Google Playで公開する準備をしています。</p>
+  <p><span class="play-slot" data-play-slot>Google Play<span class="play-slot__badge">近日公開</span></span></p>
 
   <p>
-    音量エリアコントローラー（Volume Area Controller）は、いる場所に合わせて、スマホの音量を自動で切り替えるAndroidアプリです。
+    音量エリアコントローラーは、いる場所に合わせて、スマホの音量を自動で切り替えるAndroidアプリです。
     たとえば「職場ではマナーモード、家に帰ったら音が鳴るように」といった切り替えを、アプリが代わりにやってくれます。
   </p>
   <div class="note">
-    <strong>開発者のサーバーはありません。</strong>登録した場所は、あなたのスマホの中だけに保存されます。アカウントの登録もいりません。
-  </div>
-
-  <h2>動画で見る</h2>
-  <div class="video-row">
-    <figure class="video">
-      <div class="video-frame">
-        <iframe src="https://www.youtube-nocookie.com/embed/AAI937DSYZM?rel=0&amp;playsinline=1" title="Volume Area Controller 使う場面の紹介動画（YouTubeショート）" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-      </div>
-      <figcaption>こんなときに便利</figcaption>
-    </figure>
-    <figure class="video">
-      <div class="video-frame">
-        <iframe src="https://www.youtube-nocookie.com/embed/Hp4vERDxgeo?rel=0&amp;playsinline=1" title="Volume Area Controller アプリ画面の紹介動画（YouTubeショート）" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-      </div>
-      <figcaption>アプリの画面</figcaption>
-    </figure>
-  </div>
-
-  <div class="shot-row">
-    <figure class="shot">
-      <img class="zoomable" src="assets/screenshot-home.jpg" alt="ホーム画面。いまの場所と音量が表示されている" loading="lazy" tabindex="0" role="button" aria-label="タップして拡大表示">
-      <figcaption>ホーム画面（タップで拡大）</figcaption>
-    </figure>
-    <figure class="shot">
-      <img class="zoomable" src="assets/screenshot-locations.jpg" alt="登録した場所の一覧" loading="lazy" tabindex="0" role="button" aria-label="タップして拡大表示">
-      <figcaption>場所の一覧（タップで拡大）</figcaption>
-    </figure>
-  </div>
-
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="スクリーンショットの拡大表示">
-    <button class="lightbox-close" id="lightboxClose" aria-label="閉じる" type="button">&times;</button>
-    <img id="lightboxImg" src="" alt="">
+    登録した場所は、あなたのスマホの中だけに保存されます。アカウントの登録はいりません。
   </div>
 
   <h2>できること</h2>
@@ -153,6 +124,41 @@
     <li>いつ切り替わったかを、履歴で確かめられます</li>
     <li>設定をファイルに保存して、機種変更のときに引き継げます</li>
   </ul>
+  <p class="muted">
+    音を消す設定の場所でも、アラームは小さく鳴ることがあります。
+  </p>
+
+  <div class="shot-row">
+    <figure class="shot">
+      <img class="zoomable" src="assets/screenshot-home-161.jpg" alt="ホーム画面。いまの場所と音量が表示されている" loading="lazy" tabindex="0" role="button" aria-label="タップして拡大表示">
+      <figcaption>ホーム画面<br>（タップで拡大）</figcaption>
+    </figure>
+    <figure class="shot">
+      <img class="zoomable" src="assets/screenshot-locations-161.jpg" alt="登録した場所の一覧" loading="lazy" tabindex="0" role="button" aria-label="タップして拡大表示">
+      <figcaption>場所の一覧<br>（タップで拡大）</figcaption>
+    </figure>
+  </div>
+
+  <h2>動画で見る</h2>
+  <div class="video-row">
+    <figure class="video">
+      <div class="video-frame">
+        <iframe src="https://www.youtube-nocookie.com/embed/AAI937DSYZM?rel=0&amp;playsinline=1" title="音量エリアコントローラー 使う場面の紹介動画（YouTubeショート）" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <figcaption>こんなときに便利</figcaption>
+    </figure>
+    <figure class="video">
+      <div class="video-frame">
+        <iframe src="https://www.youtube-nocookie.com/embed/Hp4vERDxgeo?rel=0&amp;playsinline=1" title="音量エリアコントローラー アプリ画面の紹介動画（YouTubeショート）" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <figcaption>アプリの画面</figcaption>
+    </figure>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="スクリーンショットの拡大表示">
+    <button class="lightbox-close" id="lightboxClose" aria-label="閉じる" type="button">&times;</button>
+    <img id="lightboxImg" src="" alt="">
+  </div>
 
   <h2>使いはじめ</h2>
   <ol class="steps">
@@ -171,7 +177,7 @@
 
   <h2>入手方法（Android）</h2>
   <p>
-    Google Playで公開する準備をしています。公開したら、ここにリンクをのせます。
+    <span class="play-slot" data-play-slot>Google Play<span class="play-slot__badge">近日公開</span></span>
   </p>
   <p class="muted">
     対象：Android 10 以降（Google Play 開発者サービスが入っている端末）
@@ -201,6 +207,7 @@
 
   <h2>リンク</h2>
   <p class="links">
+    <a class="secondary mt-secondary-action" href="https://forms.gle/yFWhTHNNPJrsjLVu6" target="_blank" rel="noopener noreferrer">匿名アンケートに答える</a>
     <a class="secondary mt-secondary-action" href="privacy/">プライバシーポリシー</a>
     <a class="secondary mt-secondary-action" href="/contact/?app=volumeac">お問い合わせ</a>
   </p>
@@ -210,6 +217,23 @@
   </footer>
 </div>
 
+<script>
+  // Google Playで公開されたら、PLAY_PUBLISHED を true に変える（ページ内の2か所が同時にリンクになる）
+  (function () {
+    var PLAY_PUBLISHED = false;
+    var PLAY_URL = "https://play.google.com/store/apps/details?id=com.masatools.volumeac";
+    if (!PLAY_PUBLISHED) return;
+    document.querySelectorAll("[data-play-slot]").forEach(function (slot) {
+      var link = document.createElement("a");
+      link.className = "play-slot";
+      link.href = PLAY_URL;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Google Playで入手（無料）";
+      slot.replaceWith(link);
+    });
+  })();
+</script>
 <script>
   (function () {
     var zoomables = document.querySelectorAll(".zoomable");
